@@ -5,43 +5,49 @@ import '../models/riwayat_pelayanan_model.dart';
 
 class RiwayatPelayananRepository {
   Future<List<RiwayatPelayananModel>> getRiwayatPelayanan() async {
-    final response = await AuthService.client
-        .get(
-          Uri.parse(
-            '${AuthService.baseUrl}/pemeriksaan/saya',
-          ),
-          headers: const {
-            'Accept': 'application/json',
-          },
-        )
-        .timeout(const Duration(seconds: 15));
+    final response = await AuthService.client.get(
+      Uri.parse('${AuthService.baseUrl}/pemeriksaan/saya'),
+      headers: const {
+        'Accept': 'application/json',
+      },
+    );
 
-    final decoded = jsonDecode(response.body);
-
-    if (decoded is! Map<String, dynamic>) {
-      throw Exception('Format response backend tidak valid');
-    }
-
-    if (response.statusCode < 200 ||
-        response.statusCode >= 300 ||
-       decoded['success'] != true) {
+    if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(
-        decoded['message'] ??
-            'Gagal mengambil riwayat pemeriksaan',
+        'Gagal mengambil riwayat pelayanan. '
+        'Kode server: ${response.statusCode}.',
       );
     }
 
-    final data = decoded['data'];
+    final dynamic decoded = jsonDecode(response.body);
 
-    if (data is! List) {
-      throw Exception('Data riwayat tidak valid');
+    if (decoded is! Map<String, dynamic>) {
+      throw Exception('Format respons riwayat pelayanan tidak valid.');
     }
 
-    return data
-        .whereType<Map<String, dynamic>>()
-        .map(
-          (item) => RiwayatPelayananModel.fromJson(item),
-        )
-        .toList();
+    if (decoded['success'] != true) {
+      final message = decoded['message'] ??
+          decoded['error'] ??
+          'Gagal mengambil riwayat pelayanan.';
+      throw Exception(message.toString());
+    }
+
+    final dynamic data = decoded['data'];
+
+    if (data == null) {
+      return [];
+    }
+
+    if (data is! List) {
+      throw Exception('Data riwayat pelayanan dari server bukan berupa daftar.');
+    }
+
+    return data.map((item) {
+      if (item is! Map<String, dynamic>) {
+        throw Exception('Terdapat data riwayat pelayanan dengan format tidak valid.');
+      }
+
+      return RiwayatPelayananModel.fromJson(item);
+    }).toList();
   }
 }

@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+
+import '../../../services/auth_service.dart';
 
 class ChangePasswordPage extends StatefulWidget {
   const ChangePasswordPage({super.key});
@@ -20,8 +25,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   bool _saving = false;
 
   static const purple = Color(0xFF9449B8);
-
-  static const String demoPassword = 'Pelita123';
 
   bool get hasMinLength => _newPassword.text.length >= 8;
   bool get hasLetter =>
@@ -137,41 +140,101 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     );
   }
 
-  void _savePassword() {
-    if (!_formKey.currentState!.validate()) return;
+  void _showErrorSnackBar(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red.shade700,
+      ),
+    );
+  }
+
+  Future<void> _savePassword() async {
+    if (!_formKey.currentState!.validate() || _saving) return;
 
     setState(() => _saving = true);
 
-    setState(() => _saving = false);
+    try {
+      // Sesuaikan path endpoint & nama field JSON dengan route backend kamu.
+      final response = await AuthService.client
+          .put(
+            Uri.parse('${AuthService.baseUrl}/auth/change-password'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode({
+              'currentPassword': _oldPassword.text,
+              'newPassword': _newPassword.text,
+              'confirmPassword': _confirmPassword.text,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
 
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        title: const Row(
-          children: [
-            Icon(Icons.check_circle, color: Colors.green),
-            SizedBox(width: 10),
-            Text('Kata Sandi Valid'),
+      Map<String, dynamic> responseData = {};
+      if (response.body.isNotEmpty) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          responseData = decoded;
+        }
+      }
+
+      final isSuccess = response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          (responseData['success'] == null || responseData['success'] == true);
+
+      if (!isSuccess) {
+        final pesanServer = (responseData['message'] ??
+                responseData['error'] ??
+                'Gagal mengubah kata sandi (${response.statusCode})')
+            .toString();
+        throw Exception(pesanServer);
+      }
+
+      if (!mounted) return;
+      setState(() => _saving = false);
+
+      final pesanBerhasil = (responseData['message'] ??
+              'Kata sandi berhasil diperbarui.')
+          .toString();
+
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.green),
+              SizedBox(width: 10),
+              Text('Berhasil'),
+            ],
+          ),
+          content: Text(pesanBerhasil),
+          actions: [
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                Navigator.pop(context, true);
+              },
+              child: const Text('Selesai'),
+            ),
           ],
         ),
-        content: const Text(
-          'Kata sandi baru telah memenuhi persyaratan '
-  'keamanan dan siap digunakan.',
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              Navigator.pop(context);
-            },
-            child: const Text('Selesai'),
-          ),
-        ],
-      ),
-    );
+      );
+    } on TimeoutException {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _showErrorSnackBar('Permintaan habis waktu. Silakan coba lagi.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      final pesan = e.toString().replaceFirst('Exception: ', '');
+      _showErrorSnackBar(pesan);
+    }
   }
 
   @override
@@ -200,7 +263,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-
                   // Kartu Form
                   Container(
                     padding: const EdgeInsets.all(20),
@@ -230,15 +292,10 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                             if (value == null || value.isEmpty) {
                               return 'Kata sandi saat ini wajib diisi';
                             }
-                            if (value != demoPassword) {
-                              return 'Kata sandi simulasi tidak sesuai';
-                            }
                             return null;
                           },
                         ),
-
                         const SizedBox(height: 22),
-
                         _passwordField(
                           label: 'Kata Sandi Baru',
                           hint: 'Masukkan kata sandi baru',
@@ -260,9 +317,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                             return null;
                           },
                         ),
-
                         const SizedBox(height: 22),
-
                         _passwordField(
                           label: 'Konfirmasi Kata Sandi Baru',
                           hint: 'Ulangi kata sandi baru',
@@ -284,9 +339,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 18),
-
                   // Indikator Keamanan
                   Container(
                     padding: const EdgeInsets.all(17),
@@ -325,44 +378,41 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 25),
-
-                  
-Container(
-  height: 52,
-  decoration: BoxDecoration(
-    gradient: const LinearGradient(
-      begin: Alignment.centerLeft,
-      end: Alignment.centerRight,
-      colors: [
-        Color(0xFF9148D8),
-        Color(0xFFE0468F),
-      ],
-    ),
-    borderRadius: BorderRadius.circular(14),
-  ),
-  child: Material(
-    color: Colors.transparent,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: _saving ? null : _savePassword,
-      child: Center(
-        child: Text(
-          _saving ? 'Memproses...' : 'Simpan Kata Sandi',
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 15,
-            color: Colors.white,
-          ),
-        ),
-      ),
-    ),
-  ),
-),
-
+                  Container(
+                    height: 52,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          Color(0xFF9148D8),
+                          Color(0xFFE0468F),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: _saving ? null : _savePassword,
+                        child: Center(
+                          child: Text(
+                            _saving ? 'Memproses...' : 'Simpan Kata Sandi',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   const Text(
-                    'Gunakan kata sandi yang kuat dan jangan membagikannya kepada siapa pun.' ,
+                    'Gunakan kata sandi yang kuat dan jangan membagikannya kepada siapa pun.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 11,

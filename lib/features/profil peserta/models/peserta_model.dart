@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 class Peserta {
@@ -10,15 +11,25 @@ class Peserta {
   final String nik;
   final String terakhirDiperiksa;
 
+  // Informasi tambahan peserta
+  final String alamat;
+  final String noTelepon;
+  final String kontakKeluarga;
+  final int? kehamilanKe;
+
   final IconData avatar;
   final Color warnaAvatar;
 
+  // Data grafik
   final List<double> berat;
   final List<double> tinggiBadan;
   final List<double> lingkarKepala;
 
+  // Data tekanan darah
   final List<double> sistolik;
   final List<double> diastolik;
+
+  // Data kesehatan lainnya
   final List<double> gulaDarah;
   final List<double> denyutNadi;
 
@@ -36,6 +47,12 @@ class Peserta {
     required this.berat,
     required this.tinggiBadan,
     required this.lingkarKepala,
+
+    this.alamat = '',
+    this.noTelepon = '',
+    this.kontakKeluarga = '',
+    this.kehamilanKe,
+
     this.sistolik = const [],
     this.diastolik = const [],
     this.gulaDarah = const [],

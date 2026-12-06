@@ -1,7 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../services/auth_service.dart';
 import 'register_page.dart';
 import '../viewmodels/auth_viewmodel.dart';
 
@@ -92,6 +95,213 @@ class _LoginPageState extends State<LoginPage> {
         child: child,
       ),
     );
+  }
+
+  // KIRIM PERMINTAAN LUPA PASSWORD (TANPA OTP)
+  Future<void> _kirimLupaPassword(String email) async {
+    try {
+      // Sesuaikan endpoint & nama field JSON dengan route backend kamu.
+      final response = await AuthService.client
+          .post(
+            Uri.parse('${AuthService.baseUrl}/auth/forgot-password'),
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'email': email.trim().toLowerCase(),
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      Map<String, dynamic> responseData = {};
+      if (response.body.isNotEmpty) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          responseData = decoded;
+        }
+      }
+
+      final berhasil = response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          (responseData['success'] == null ||
+              responseData['success'] == true);
+
+      if (!berhasil) {
+        final pesanServer = (responseData['message'] ??
+                responseData['error'] ??
+                'Gagal mengirim permintaan lupa password')
+            .toString();
+        throw Exception(pesanServer);
+      }
+
+      if (!mounted) return;
+
+      final pesanSukses = (responseData['message'] ??
+              'Permintaan reset password telah dikirim ke $email')
+          .toString();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(pesanSukses),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } on TimeoutException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Permintaan habis waktu. Silakan coba lagi.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  // DIALOG LUPA PASSWORD
+  Future<void> bukaLupaPassword() async {
+    final resetController = TextEditingController(
+      text: emailController.text.trim(),
+    );
+    final dialogFormKey = GlobalKey<FormState>();
+    bool mengirim = false;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: !mengirim,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              title: Text(
+                'Lupa Password',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: Form(
+                key: dialogFormKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Masukkan email akunmu untuk mengirim permintaan reset password.',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: resetController,
+                      enabled: !mengirim,
+                      keyboardType: TextInputType.emailAddress,
+                      style: GoogleFonts.poppins(fontSize: 13),
+                      decoration: InputDecoration(
+                        hintText: 'Email',
+                        hintStyle: GoogleFonts.poppins(
+                          fontSize: 13,
+                          color: Colors.grey,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(
+                            color: _purple,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                      validator: (value) {
+                        final trimmed = value?.trim() ?? '';
+                        if (trimmed.isEmpty) {
+                          return 'Email wajib diisi';
+                        }
+                        if (!trimmed.contains('@')) {
+                          return 'Format email tidak valid';
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: mengirim
+                      ? null
+                      : () => Navigator.pop(dialogContext),
+                  child: Text(
+                    'Batal',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: Colors.grey.shade700,
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: mengirim
+                      ? null
+                      : () async {
+                          if (!dialogFormKey.currentState!.validate()) {
+                            return;
+                          }
+                          final target = resetController.text.trim();
+                          setDialogState(() => mengirim = true);
+                          await _kirimLupaPassword(target);
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext);
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _purple,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: mengirim
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          'Kirim',
+                          style: GoogleFonts.poppins(fontSize: 12),
+                        ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    resetController.dispose();
   }
 
   // LOGIN
@@ -235,15 +445,7 @@ class _LoginPageState extends State<LoginPage> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Fitur lupa password belum tersedia.',
-                              ),
-                            ),
-                          );
-                        },
+                        onPressed: bukaLupaPassword,
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
                             vertical: 5,

@@ -35,6 +35,12 @@ class _DaftarPosyanduPageState extends State<DaftarPosyanduPage> {
     super.dispose();
   }
 
+  bool get _tampilkanTombolLanjutkan {
+    return !_viewModel.isLoading &&
+        _viewModel.errorMessage == null &&
+        _viewModel.peserta.isNotEmpty;
+  }
+
   // ================================================
   // BUILD
   // ================================================
@@ -103,87 +109,19 @@ class _DaftarPosyanduPageState extends State<DaftarPosyanduPage> {
                   const SizedBox(height: 14),
 
                   // ==================================
-                  // DAFTAR PESERTA
+                  // DAFTAR PESERTA / EMPTY STATE
                   // ==================================
-                  if (_viewModel.isLoading)
-                    const Center(child: CircularProgressIndicator())
-                  else if (_viewModel.errorMessage != null)
-                    Center(
-                      child: Text(
-                        _viewModel.errorMessage!,
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          color: Colors.red,
-                        ),
-                      ),
-                    )
-                  else
-                    ...List.generate(_viewModel.peserta.length, (index) {
-                      return _buildPesertaCard(
-                        _viewModel.peserta[index],
-                        index,
-                      );
-                    }),
-
-                  const Spacer(),
+                  Expanded(
+                    child: _buildDaftarPeserta(),
+                  ),
 
                   // ==================================
                   // TOMBOL LANJUTKAN
                   // ==================================
-                  Container(
-                    width: double.infinity,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF9148D8), Color(0xFFE0468F)],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: const Color(0xFF282028),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-
-                        onTap: () {
-  final peserta = _viewModel.pesertaTerpilih;
-
-  if (peserta == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Silakan pilih peserta terlebih dahulu'),
-      ),
-    );
-    return;
-  }
-
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => JadwalPosyanduPage(
-        pesertaId: peserta.id,
-        namaPeserta: peserta.nama,
-      ),
-    ),
-  );
-},
-
-                        child: Center(
-                          child: Text(
-                            'Lanjutkan',
-                            style: GoogleFonts.poppins(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  if (_tampilkanTombolLanjutkan) ...[
+                    const SizedBox(height: 16),
+                    _buildTombolLanjutkan(),
+                  ],
 
                   const SizedBox(height: 24),
                 ],
@@ -192,6 +130,147 @@ class _DaftarPosyanduPageState extends State<DaftarPosyanduPage> {
           ),
         );
       },
+    );
+  }
+
+  // ================================================
+  // DAFTAR PESERTA / EMPTY STATE
+  // ================================================
+
+  Widget _buildDaftarPeserta() {
+    if (_viewModel.isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFFD43BDE),
+        ),
+      );
+    }
+
+    if (_viewModel.errorMessage != null) {
+      return Center(
+        child: Text(
+          _viewModel.errorMessage!,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.poppins(
+            fontSize: 12,
+            color: Colors.red,
+          ),
+        ),
+      );
+    }
+
+    if (_viewModel.peserta.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'assets/images/emptyspace_peserta.png',
+                width: 210,
+                height: 210,
+                fit: BoxFit.contain,
+              ),
+
+              const SizedBox(height: 12),
+
+              Text(
+                'Belum ada Data Anggota Keluarga',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black,
+                ),
+              ),
+
+              const SizedBox(height: 6),
+
+              Text(
+                'Tambahkan anggota keluarga Anda\nterlebih dahulu',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.black87,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: EdgeInsets.zero,
+      itemCount: _viewModel.peserta.length,
+      itemBuilder: (context, index) {
+        return _buildPesertaCard(
+          _viewModel.peserta[index],
+          index,
+        );
+      },
+    );
+  }
+
+  // ================================================
+  // TOMBOL LANJUTKAN
+  // ================================================
+
+  Widget _buildTombolLanjutkan() {
+    return Container(
+      width: double.infinity,
+      height: 52,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF9148D8), Color(0xFFE0468F)],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFF282028),
+          width: 0.8,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            final peserta = _viewModel.pesertaTerpilih;
+
+            if (peserta == null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Silakan pilih peserta terlebih dahulu'),
+                ),
+              );
+              return;
+            }
+
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => JadwalPosyanduPage(
+                  pesertaId: peserta.id,
+                  namaPeserta: peserta.nama,
+                ),
+              ),
+            );
+          },
+          child: Center(
+            child: Text(
+              'Lanjutkan',
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

@@ -42,6 +42,12 @@ class _JadwalPosyanduPageState
     super.dispose();
   }
 
+  bool get _tampilkanTombolLanjutkan {
+    return !_viewModel.isLoading &&
+        _viewModel.errorMessage == null &&
+        _viewModel.jadwal.isNotEmpty;
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -119,20 +125,21 @@ class _JadwalPosyanduPageState
                   const SizedBox(height: 14),
 
                   // =================================
-                  // DAFTAR JADWAL
+                  // DAFTAR JADWAL / EMPTY STATE
                   // =================================
 
                   Expanded(
                     child: _buildDaftarJadwal(),
                   ),
 
-                  const SizedBox(height: 16),
-
                   // =================================
                   // TOMBOL LANJUTKAN
                   // =================================
 
-                  _buildTombolLanjutkan(),
+                  if (_tampilkanTombolLanjutkan) ...[
+                    const SizedBox(height: 16),
+                    _buildTombolLanjutkan(),
+                  ],
 
                   const SizedBox(height: 24),
                 ],
@@ -174,14 +181,51 @@ class _JadwalPosyanduPageState
 
     if (_viewModel.jadwal.isEmpty) {
       return Center(
-        child: Text(
-          'Belum ada jadwal Posyandu tersedia',
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 16,
+          ),
 
-          textAlign: TextAlign.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
 
-          style: GoogleFonts.poppins(
-            fontSize: 13,
-            color: Colors.grey,
+            children: [
+              Image.asset(
+                'assets/images/emptyspace_jadwal.png',
+                width: 190,
+                height: 190,
+                fit: BoxFit.contain,
+              ),
+
+              const SizedBox(height: 12),
+
+              Text(
+                'Belum ada jadwal pelayanan',
+
+                textAlign: TextAlign.center,
+
+                style: GoogleFonts.poppins(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black,
+                ),
+              ),
+
+              const SizedBox(height: 6),
+
+              Text(
+                'Saat ini belum ada jadwal posyandu\nyang tersedia untuk kamu',
+
+                textAlign: TextAlign.center,
+
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.black87,
+                  height: 1.4,
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -214,17 +258,17 @@ class _JadwalPosyanduPageState
 
     return GestureDetector(
       onTap: () {
-  if (jadwal.penuh) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Kuota jadwal ini sudah penuh'),
-      ),
-    );
-    return;
-  }
+        if (jadwal.penuh) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Kuota jadwal ini sudah penuh'),
+            ),
+          );
+          return;
+        }
 
-  _viewModel.pilihJadwal(index);
-},
+        _viewModel.pilihJadwal(index);
+      },
 
       child: Container(
         width: double.infinity,
@@ -312,49 +356,52 @@ class _JadwalPosyanduPageState
                       color: Colors.black54,
                     ),
                   ),
+
+                  const SizedBox(height: 5),
+
+                  // KUOTA
+
+                  Row(
+                    children: [
+                      Icon(
+                        jadwal.penuh
+                            ? Icons.people_alt_outlined
+                            : Icons.people_outline,
+                        size: 14,
+                        color: jadwal.penuh
+                            ? Colors.red
+                            : const Color(0xFFD43BDE),
+                      ),
+
+                      const SizedBox(width: 5),
+
+                      Text(
+                        'Kuota: ${jadwal.informasiKuota}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: jadwal.penuh
+                              ? Colors.red
+                              : const Color(0xFFD43BDE),
+                        ),
+                      ),
+
+                      if (jadwal.penuh) ...[
+                        const SizedBox(width: 5),
+                        Text(
+                          '(Penuh)',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            color: Colors.red,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ],
               ),
             ),
 
-const SizedBox(height: 5),
-
-Row(
-  children: [
-    Icon(
-      jadwal.penuh
-          ? Icons.people_alt_outlined
-          : Icons.people_outline,
-      size: 14,
-      color: jadwal.penuh
-          ? Colors.red
-          : const Color(0xFFD43BDE),
-    ),
-
-    const SizedBox(width: 5),
-
-    Text(
-      'Kuota: ${jadwal.informasiKuota}',
-      style: GoogleFonts.poppins(
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        color: jadwal.penuh
-            ? Colors.red
-            : const Color(0xFFD43BDE),
-      ),
-    ),
-
-    if (jadwal.penuh) ...[
-      const SizedBox(width: 5),
-      Text(
-        '(Penuh)',
-        style: GoogleFonts.poppins(
-          fontSize: 10,
-          color: Colors.red,
-        ),
-      ),
-    ],
-  ],
-),
             const SizedBox(width: 10),
 
             // RADIO

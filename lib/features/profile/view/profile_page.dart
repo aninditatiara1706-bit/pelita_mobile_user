@@ -12,6 +12,7 @@ import 'edit_profile_page.dart';
 import '../../ai assistant/view/ai_assistant_page.dart';
 import '../../profil peserta/view/profil_peserta_page.dart';
 import '../../auth/views/logout_page.dart';
+import '../../../pages/tentang_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -290,7 +291,7 @@ class _ProfilePageState extends State<ProfilePage> {
   // ===================== EDIT PROFIL =====================
 
   Future<void> bukaEditProfil() async {
-    final hasil = await Navigator.push<Map<String, String>>(
+    final hasil = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => EditProfilePage(
@@ -396,20 +397,29 @@ class _ProfilePageState extends State<ProfilePage> {
     if (daftarPeserta.isEmpty) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 25),
-        child: const Column(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Column(
           children: [
-            Icon(
-              Icons.people_outline,
-              size: 42,
-              color: Color(0xFFB9A5D0),
+            Image.asset(
+              'assets/images/emptyspace_peserta.png',
+              height: 115,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) {
+                return const Icon(
+                  Icons.people_outline,
+                  size: 42,
+                  color: Color(0xFFB9A5D0),
+                );
+              },
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             Text(
-              'Belum ada peserta terdaftar',
-              style: TextStyle(
+              'Belum Ada Peserta, Tambahkan Peserta\ndengan Mendaftar Layanan',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: Colors.black54,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
               ),
             ),
           ],
@@ -1019,14 +1029,14 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ),
 
                                 menuPengaturan(
-                                  Icons.smart_toy_outlined,
+                                  Icons.menu_book_outlined,
                                   'Tentang Posyandu',
                                   () {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
                                         builder: (context) =>
-                                            const AiAssistantPage(),
+                                            const TentangPage(),
                                       ),
                                     );
                                   },
